@@ -1,5 +1,11 @@
 # CORE_AGENT_RULES.md
 
+**Status:** Active
+**Last reviewed:** 2026-11-14 (source comparison recorded in the legacy review ledger; no new runtime proof)
+**Owner:** PiDNS agent guidance
+**Audience:** operator, developer, AI agent
+**Type:** policy
+
 ## Baseline Scope
 - Read this mandatory baseline before the runtime overlay (`AGENTS.md`, `CLAUDE.md`, or `GEMINI.md`). Overlays may specialize it but must not weaken it; CORE wins conflicts.
 - PiDNS `documents/...` references below belong to the task's bound PiDNS client checkout when doing PiDNS workspace work. From another project, read them in published `/Users/mark/bin/documents/`, not that project's directory. Choose by task ownership, never file-existence probing; this does not change code/test source-root authority.

@@ -1,5 +1,11 @@
 # AGENTS.md instructions for this repository
 
+**Status:** Active
+**Last reviewed:** 2026-11-14 (source comparison recorded in the legacy review ledger; no new runtime proof)
+**Owner:** PiDNS agent guidance
+**Audience:** operator, developer, AI agent
+**Type:** policy
+
 ## Core Baseline
 - Read `CORE_AGENT_RULES.md` first, including its mandatory Simplicity and Deletion First decision. CORE owns shared safety, authority, workspace/source isolation, validation and publication; this file adds Codex mechanics. Then read `AGENTS-REPO.md` when present for project facts and pre-action document routing.
 - The runner's exact-terminal-HEAD PASS manifest and planner selection own development proof; do not introduce a competing proof sequence.
