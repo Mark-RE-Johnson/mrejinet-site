@@ -1,7 +1,7 @@
 # CORE_AGENT_RULES.md
 
 **Status:** Active
-**Last reviewed:** 2026-11-14 (source comparison recorded in the legacy review ledger; no new runtime proof)
+**Last reviewed:** 2026-11-15 (mandatory documentation assessment with every change)
 **Owner:** PiDNS agent guidance
 **Audience:** operator, developer, AI agent
 **Type:** policy
@@ -104,6 +104,7 @@
 
 ## Development-Loop Scope and Publication Boundary (Mandatory)
 - Use one common loop: request or audit -> choose scope, shape, and actual risk -> one managed workspace -> planner-selected runner proof on one clean terminal HEAD -> reversible commit(s) -> one compatible publication -> boundary-specific runtime/final audit where needed.
+- Every Agent must assess documentation impact at intake for every change, without waiting for an operator reminder. Identify affected canonical guides, references, designs, plans, tests and Agent instructions; update the necessary owners with the implementation in the same workstream, using the project's required metadata, formats and templates. For every PiDNS change, read `documents/PIDNS-DOCUMENTATION-CONVENTION.md` sections 9–10 before editing. Completion must name the updated documentation or give a concrete no-impact reason; a change is incomplete while necessary documentation is outstanding. Preserve source-versus-runtime evidence and original review/decision dates; do not invent freshness or rewrite immutable evidence. Resolve required metadata failures through the existing documentation gate before release.
 - The supported shapes are `single_boundary`, `multi_boundary`, and `campaign`. Campaign is grouping and scheduling over the common loop, not a separate controller. Child identity is retained; one waiting group does not block unrelated ready work.
 - Authorization follows the operator's useful task scope, not component or finding count. A request to fix or remediate a named scope authorizes ordinary source edits, planner proof, causal commits, one compatible release, and final validation for that scope. Ask again only for material expansion, destructive action, lifecycle/identity change, data-loss risk, or a genuinely new exceptional privileged/high-risk boundary.
 - Keep reversible causal commits even when changes share one compatible publication. Split publication only for a real incompatible deployment or safety boundary.
