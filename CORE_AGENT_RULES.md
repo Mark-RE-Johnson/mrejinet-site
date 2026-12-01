@@ -111,9 +111,14 @@
 - Measurement is passive and non-blocking. A missing or corrupt metric, scorecard, ledger row, continuation note, or historical artifact means `not_measured`; it cannot change operational exit status.
 - Every retained gate must be causal to a concrete failure at its owning boundary and emit an actionable diagnostic when it fails: workspace identity/cleanliness/ancestry, exact privileged argv, destructive or high-risk authority, terminal proof, release receipt, canary/runtime proof, or final audit. A silent gate or one selected by an unrelated change is a proof-system defect; remove or repair it instead of adding application complexity or policy exceptions.
 
+## Host Availability and Catch-up (Mandatory)
+- Scope each operation to its actual dependencies. Defer work for an unavailable host and continue independent work. Stop dependent work only when the unavailable component is required for safety, authority, or the requested result. Inventory order and a host's participation in the fleet do not establish that dependency.
+- Keep deferred work visible against its original target and operation until its owner verifies completion. Expected sleep, maintenance downtime and short disconnects are availability states. Preserve genuine failures and uncertain dispatch outcomes, and escalate overdue work using the owning workflow's freshness or service policy.
+- Use the existing native schedule or reconciliation owner to catch up when the host and its dependencies are ready. Revalidate identity, source, authority and current state before continuing interrupted work. Reachability alone grants no authority to replay mutations. Reuse the last verified result until the new result passes its owning check.
+
 ## Suspendable Host Policy
 - Some PiDNS servers are explicitly allowed to auto-suspend and may be asleep when an agent or command reaches for them.
-- Do not abandon, misclassify, or work around an unreachable suspendable host as a generic SSH/network failure until `pidns-power` has been used.
+- When a suspendable host is required for an authorized operation, use `pidns-power` before treating it as an SSH/network failure. Passive observation and independent work can defer an expected sleeper without waking it.
 - Before planned work against a known suspend+Wake-on-LAN host, run `pidns-power ensure-awake <host>`; for longer sessions use `pidns-power ensure-awake <host> --hold-minutes <minutes> --reason "<why>"` or `pidns-power auto-suspend-pause <host> --minutes <minutes> --reason "<why>"`.
 - For SSH/SCP command paths, prefer `pidns-ssh` or tooling that uses it; it is inventory-gated and wakes only hosts explicitly marked suspend+WOL capable. Use `--wake` when the next operation should proactively wake before the first SSH attempt.
 - Hosts without explicit `hosts.json` power metadata must not be WOL-poked or treated as managed sleep targets.
