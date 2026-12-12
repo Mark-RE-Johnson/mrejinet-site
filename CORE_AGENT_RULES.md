@@ -1,7 +1,7 @@
 # CORE_AGENT_RULES.md
 
 **Status:** Active
-**Last reviewed:** 2026-11-15 (mandatory documentation assessment with every change)
+**Last reviewed:** 2026-12-12 (parallel work and bounded coordination)
 **Owner:** PiDNS agent guidance
 **Audience:** operator, developer, AI agent
 **Type:** policy
@@ -37,6 +37,8 @@
 - Unpublished deployment uses `pidns-dev-workspace deploy` / `verify`. For PiDNS runtime fixes, test on the inventory `test` role first wherever it can exercise the change. Use the `canary` role only for required evidence the test role cannot supply, including a capability absent from test. If those roles are insufficient, run `pidnsq cap proof-surface --cap <cap>` and use its named proof path. If none is adequate, finish/release first and deploy published source through the normal production lane. Never bypass the workspace guard with normal `pidnsq cap deploy --apply`, raw hosts, lower-level `pidnsq`, `--incident-host-proof`, or `PIDNS_CAP_PROMOTE_VALIDATE=0`.
 - Close ready work through `pidns-dev-workspace finish --apply --release --description "<description>"` inside the workspace; it owns preflight, tested-head handback, publication and removal. Dry-run is optional, not a duplicate mandatory gate. Do not hand-roll merge recipes. Plain `finish --apply` is only for intentionally batching a separate reviewed `pidns-promote release`.
 - Omit `--keep` by default. Use it only while a named unfinished task requires that exact workspace checkout; state the task and cleanup condition in the current chat or handoff. Generic caution, possible future reuse, and work that can use published source are not retention needs. Once that task is complete, remove the clean merged workspace with `pidns-dev-workspace remove <name>` before reporting completion; finish any new changes normally, and do not rerun finish merely for cleanup.
+- Parallel work is the default. Use separate workspaces, managed overlap notices and native locks. Compare shared edits and dependent behaviour. A shared repo, file, component or host alone does not justify a hold. Keep independent edits, proof and observation moving without routine chat clearance or polling.
+- Request exclusivity only for a concrete dependency. Name the resource, the action that would invalidate it and the observable release condition. Hold only that action and release it as soon as the condition is met. Protect trial inputs through verified handback. Coordinate unresolved intent, uncertain side effects and recovery with the owner.
 - Normal create reports existing workspaces; inspect/reuse the relevant one instead of hiding unfinished work. Dirty/ahead isolated workspaces remain visible follow-up work, but do not block release of committed live `main`.
 - Direct live-root edits require an explicit operator-approved hotfix or release/promote housekeeping; docs have no exception. If authority is unclear, stop and ask. A live-root pre-commit rejection means move into a workspace; `git commit --no-verify` requires Mark's explicit emergency override.
 
