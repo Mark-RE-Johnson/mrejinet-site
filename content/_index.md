@@ -8,6 +8,9 @@ services:
     desc: "Single pane of glass for all PiDNS infrastructure observability, metrics, log aggregation, and analytics. Requires Zero Trust login."
 
 dashboards:
+  - name: "Energy Monitor"
+    url: "/d/energy-monitor-combined/energy-monitor"
+    desc: "Compare electricity, gas, EV charging and solar exports in Grafana."
   - name: "Fleet Overview"
     uid: "fleet-overview"
     desc: "Top-level view of all 6 PiDNS nodes regarding health, uptime, load averages, memory, and global alerts."

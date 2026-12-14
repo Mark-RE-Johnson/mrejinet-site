@@ -2,12 +2,10 @@
 """Check relationships between actual Hugo output, local assets and its CSP.
 
 This is an offline rendered-resource contract, not browser or deployed-header proof.
-The dashboard's real fetch producer executes in Node with an inert Papa adapter.
 """
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlparse, unquote
-import json
 import os
 import re
 import subprocess
@@ -24,11 +22,7 @@ REQUIRED_CSP_DIRECTIVES = {
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "data:"],
     "font-src": ["'self'"],
-    "connect-src": [
-        "'self'",
-        "https://docs.google.com",
-        "https://*.sheets.googleusercontent.com",
-    ],
+    "connect-src": ["'self'"],
     "frame-ancestors": ["'none'"],
     "form-action": ["'self'"],
 }
@@ -67,19 +61,20 @@ def parse_csp(headers):
 class Page(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.resources, self.scripts, self.styles = [], [], []
+        self.resources, self.links, self.styles = [], [], []
         self.in_style = self.in_script = False
 
     def handle_starttag(self, tag, attrs):
         values = dict(attrs)
         require(len(values) == len(attrs), f"duplicate HTML attribute on {tag}")
         require(not any(name.startswith("on") for name in values), "inline event handler violates script policy")
+        if tag == "a":
+            self.links.append(values.get("href"))
         if tag == "base":
             raise AssertionError("rendered base URL overrides are unsupported")
         if tag == "script":
             src = values.get("src")
             if src:
-                self.scripts.append((src, values))
                 self.resources.append(("script-src", src))
             self.in_script = not src
         if tag == "style":
@@ -172,7 +167,7 @@ def check_site(public, base_url):
 
     pages = list(public.rglob("*.html"))
     require(bool(pages), "Hugo output contains no HTML")
-    energy = None
+    expected_links = {"index.html", "energy/index.html"}
     for path in pages:
         page = Page()
         page.feed(path.read_text())
@@ -182,46 +177,13 @@ def check_site(public, base_url):
         for style in page.styles:
             for kind, value in css_references(style):
                 resource(kind, value, address)
-        if path.relative_to(public).as_posix() == "energy/index.html":
-            energy = page
-    require(energy is not None, "rendered energy page missing")
-    roles = {
-        "papa": "papaparse.min.js", "chart": "chart.umd.min.js",
-        "adapter": "chartjs-adapter-date-fns.bundle.min.js", "dashboard": "energy-dashboard.js",
-    }
-    positions, paths = {}, {}
-    for role, basename in roles.items():
-        matches = [(i, src, attrs) for i, (src, attrs) in enumerate(energy.scripts)
-                   if Path(urlparse(src).path).name == basename]
-        require(len(matches) == 1, f"expected one rendered {role} script")
-        index, src, attrs = matches[0]
-        require(not {"async", "defer"} & attrs.keys() and attrs.get("type", "text/javascript") == "text/javascript",
-                f"{role} must retain ordered classic script execution")
-        positions[role] = index
-        paths[role] = resource("script-src", src, urljoin(base_url, "energy/"))
-    require(positions["chart"] < positions["adapter"], "Chart.js must precede its date adapter")
-    require(all(positions[role] < positions["dashboard"] for role in ("papa", "chart", "adapter")),
-            "dashboard must follow all dependencies")
-
-    # Run the actual emitted producer. No DOM event callback or data callback executes;
-    # the only allowed I/O adapter records origin metadata, never household CSV content.
-    probe = r"""
-const fs = require('fs'), vm = require('vm');
-const origins = [];
-const context = {document: {addEventListener() {}, getElementById() { return {style:{}}; }},
-  Papa: {parse(url, options) { if (options.download !== true) throw Error('CSV producer stopped downloading'); origins.push(new URL(url).origin); }}};
-vm.createContext(context);
-vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), context, {timeout: 1000});
-vm.runInContext('fetchData()', context, {timeout: 1000});
-process.stdout.write(JSON.stringify(origins));
-"""
-    result = subprocess.run(["node", "-e", probe, str(paths["dashboard"])], text=True,
-                            capture_output=True, check=True, timeout=10)
-    fetch_origins = json.loads(result.stdout)
-    require(len(fetch_origins) == 1, "expected one actual CSV producer request")
-    for value in fetch_origins:
-        allowed = value in policy["connect-src"] or (value == f"{origin.scheme}://{origin.netloc}" and "'self'" in policy["connect-src"])
-        require(allowed, "actual CSV producer origin is outside connect-src")
+        route = path.relative_to(public).as_posix()
+        if route in expected_links:
+            require("https://grafana.mrejinet.co.uk/d/energy-monitor-combined/energy-monitor" in page.links,
+                    f"{route} must link to the authenticated Energy Monitor")
+            expected_links.remove(route)
+    require(not expected_links, "missing energy or home page")
+    require(not (public / "js/energy-dashboard.js").exists(), "obsolete CSV reader is still published")
 
 
 def main():
@@ -232,7 +194,7 @@ def main():
                         "--noBuildLock"], cwd=REPO, env={**os.environ, "HUGO_BUILD_WRITESTATS": "false"},
                        check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         check_site(output, base_url)
-    print("PASS: rendered local assets, dependency order and actual fetch origin match parsed CSP")
+    print("PASS: rendered assets and private Energy Monitor links match the site policy")
 
 
 if __name__ == "__main__":
